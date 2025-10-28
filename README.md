@@ -245,69 +245,6 @@ docker-compose exec api pytest --cov=app --cov-report=html
 open htmlcov/index.html
 ```
 
-## 📖 Documentación
-
-- [Arquitectura](docs/architecture.md)
-- [Modelo de Datos](docs/data-model.md)
-- [API Reference](docs/api.md) / [OpenAPI Spec](docs/openapi.yaml)
-- [Prompts de IA](docs/ai-prompts.md)
-- [MCP Tools](docs/mcp-tools.md)
-- [Guía de Contribución](docs/CONTRIBUTING.md)
-- [ADRs](docs/adr/)
-
-## 🚢 Despliegue en Producción
-
-### Opción 1: Railway (API + Worker + DB + Redis)
-
-```bash
-# Instalar Railway CLI
-npm install -g @railway/cli
-
-# Login
-railway login
-
-# Crear proyecto
-railway init
-
-# Deploy
-railway up
-
-# Configurar variables de entorno en Railway dashboard
-```
-
-### Opción 2: Fly.io (API + Worker)
-
-```bash
-# Instalar flyctl
-curl -L https://fly.io/install.sh | sh
-
-# Login
-fly auth login
-
-# Deploy API
-cd apps/api
-fly launch
-fly deploy
-
-# Deploy Worker
-cd apps/worker
-fly launch
-fly deploy
-```
-
-### Frontend: Vercel
-
-```bash
-# Instalar Vercel CLI
-npm i -g vercel
-
-# Deploy
-cd apps/web
-vercel
-
-# Configurar variables de entorno en Vercel dashboard
-```
-
 ## 📊 Base de Datos
 
 ### Migraciones
@@ -346,35 +283,15 @@ docker-compose exec -T postgres psql -U postgres learning_assistant < backup.sql
 - Secrets en variables de entorno
 - HTTPS en producción
 
-## 🌍 Internacionalización
+## 📋 Lista de Cotejo
 
-Soportamos ES y EN. Para agregar un idioma:
-
-1. Agregar traducciones en `apps/web/locales/{lang}.json`
-2. Actualizar `i18n.config.ts`
-3. Ejecutar `npm run i18n:extract`
-
-## 🤝 Contribución
-
-Ver [CONTRIBUTING.md](docs/CONTRIBUTING.md)
-
-## 📄 Licencia
-
-MIT License - Ver [LICENSE](LICENSE)
-
-## 🙏 Créditos
-
-- OpenAI GPT-4
-- YouTube Data API
-- shadcn/ui
-- FastAPI
-- Next.js
-
-## 📞 Soporte
-
-- Issues: GitHub Issues
-- Discusiones: GitHub Discussions
-- Email: support@example.com
+| Integrante       | Aporte (%) |
+|------------------|-----------:|
+| Marta Bonilla    |         25 |
+| Walter Gómez     |         25 |
+| Victor Vásquez   |         25 |
+| Sheyla Aquino    |         25 |
+| **Total**        |     **100** |
 
 ---
 
