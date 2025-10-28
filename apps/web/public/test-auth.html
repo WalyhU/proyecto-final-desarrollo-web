@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Test de Autenticación</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 50px auto; padding: 20px; }
+        .test { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .success { background-color: #d4edda; border-color: #c3e6cb; }
+        .error { background-color: #f8d7da; border-color: #f5c6cb; }
+        button { padding: 10px 20px; margin: 5px; cursor: pointer; }
+        pre { background: #f5f5f5; padding: 10px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <h1>🧪 Test de Autenticación</h1>
+    
+    <div class="test">
+        <h3>Test 1: Verificar URL de API</h3>
+        <p>API URL: <span id="api-url"></span></p>
+        <button onclick="testAPIUrl()">Probar Conexión</button>
+        <pre id="result-api-url"></pre>
+    </div>
+
+    <div class="test">
+        <h3>Test 2: Registro de Usuario</h3>
+        <button onclick="testRegister()">Crear Usuario de Prueba</button>
+        <pre id="result-register"></pre>
+    </div>
+
+    <div class="test">
+        <h3>Test 3: Login</h3>
+        <button onclick="testLogin()">Login con Usuario de Prueba</button>
+        <pre id="result-login"></pre>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8000/api/v1';
+        document.getElementById('api-url').textContent = API_BASE;
+
+        async function testAPIUrl() {
+            const result = document.getElementById('result-api-url');
+            try {
+                const response = await fetch('http://localhost:8000/health');
+                const data = await response.json();
+                result.textContent = '✅ API Conectada!\n' + JSON.stringify(data, null, 2);
+                result.parentElement.classList.add('success');
+            } catch (error) {
+                result.textContent = '❌ Error: ' + error.message;
+                result.parentElement.classList.add('error');
+            }
+        }
+
+        async function testRegister() {
+            const result = document.getElementById('result-register');
+            const testEmail = 'test-' + Date.now() + '@example.com';
+            
+            try {
+                const response = await fetch(API_BASE + '/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: 'Usuario Prueba',
+                        email: testEmail,
+                        password: 'Test1234',
+                        locale: 'es'
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    result.textContent = '✅ Usuario creado!\n' + JSON.stringify(data, null, 2);
+                    result.parentElement.classList.add('success');
+                    localStorage.setItem('test_email', testEmail);
+                    localStorage.setItem('test_token', data.access_token);
+                } else {
+                    result.textContent = '❌ Error: ' + JSON.stringify(data, null, 2);
+                    result.parentElement.classList.add('error');
+                }
+            } catch (error) {
+                result.textContent = '❌ Error de red: ' + error.message;
+                result.parentElement.classList.add('error');
+            }
+        }
+
+        async function testLogin() {
+            const result = document.getElementById('result-login');
+            const testEmail = localStorage.getItem('test_email') || 'demo@test.com';
+            
+            try {
+                const response = await fetch(API_BASE + '/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: testEmail,
+                        password: 'Demo1234'
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    result.textContent = '✅ Login exitoso!\n' + JSON.stringify(data, null, 2);
+                    result.parentElement.classList.add('success');
+                } else {
+                    result.textContent = '❌ Error: ' + JSON.stringify(data, null, 2);
+                    result.parentElement.classList.add('error');
+                }
+            } catch (error) {
+                result.textContent = '❌ Error de red: ' + error.message;
+                result.parentElement.classList.add('error');
+            }
+        }
+    </script>
+</body>
+</html>
+

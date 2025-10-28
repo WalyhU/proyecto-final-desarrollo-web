@@ -1,0 +1,679 @@
+openapi: 3.0.3
+info:
+  title: Asistente Inteligente de Aprendizaje API
+  description: API para el sistema de aprendizaje personalizado con IA
+  version: 1.0.0
+  contact:
+    name: API Support
+    email: support@example.com
+
+servers:
+  - url: http://localhost:8000/api/v1
+    description: Development server
+  - url: https://api.learning-assistant.com/api/v1
+    description: Production server
+
+tags:
+  - name: Authentication
+    description: User authentication endpoints
+  - name: Users
+    description: User management
+  - name: Goals
+    description: Learning goals
+  - name: Planner
+    description: AI-powered curriculum generation
+  - name: Resources
+    description: Learning resources
+  - name: Quizzes
+    description: Quizzes and assessments
+  - name: Progress
+    description: Progress tracking
+  - name: SRS
+    description: Spaced Repetition System
+  - name: MCP
+    description: Model Context Protocol tools
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+        locale:
+          type: string
+          enum: [es, en]
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+
+    Goal:
+      type: object
+      properties:
+        id:
+          type: integer
+        user_id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        domain:
+          type: string
+        level:
+          type: string
+          enum: [beginner, intermediate, advanced]
+        deadline:
+          type: string
+          format: date
+        weekly_hours:
+          type: integer
+        status:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    Module:
+      type: object
+      properties:
+        id:
+          type: integer
+        goal_id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        outcomes:
+          type: array
+          items:
+            type: string
+        week_number:
+          type: integer
+        order:
+          type: integer
+
+    Lesson:
+      type: object
+      properties:
+        id:
+          type: integer
+        module_id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        estimated_minutes:
+          type: integer
+        outcomes:
+          type: array
+          items:
+            type: string
+
+    Resource:
+      type: object
+      properties:
+        id:
+          type: integer
+        lesson_id:
+          type: integer
+        type:
+          type: string
+          enum: [video, article, document]
+        source:
+          type: string
+          enum: [youtube, web, upload]
+        title:
+          type: string
+        url:
+          type: string
+        external_id:
+          type: string
+
+    Quiz:
+      type: object
+      properties:
+        id:
+          type: integer
+        module_id:
+          type: integer
+        title:
+          type: string
+        passing_score:
+          type: number
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Question'
+
+    Question:
+      type: object
+      properties:
+        id:
+          type: integer
+        quiz_id:
+          type: integer
+        type:
+          type: string
+          enum: [multiple_choice, true_false, short_answer]
+        prompt:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+
+    Error:
+      type: object
+      properties:
+        detail:
+          type: string
+        message:
+          type: string
+
+paths:
+  /auth/register:
+    post:
+      tags: [Authentication]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, name]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 8
+                name:
+                  type: string
+                locale:
+                  type: string
+                  default: es
+      responses:
+        '201':
+          description: User registered successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  access_token:
+                    type: string
+                  refresh_token:
+                    type: string
+                  user:
+                    $ref: '#/components/schemas/User'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /auth/login:
+    post:
+      tags: [Authentication]
+      summary: Login user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  access_token:
+                    type: string
+                  refresh_token:
+                    type: string
+                  user:
+                    $ref: '#/components/schemas/User'
+        '401':
+          description: Invalid credentials
+
+  /users/me:
+    get:
+      tags: [Users]
+      summary: Get current user
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: User information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: Unauthorized
+
+  /goals:
+    get:
+      tags: [Goals]
+      summary: List user's goals
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: List of goals
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Goal'
+
+    post:
+      tags: [Goals]
+      summary: Create a new goal
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title:
+                  type: string
+                description:
+                  type: string
+                level:
+                  type: string
+                  enum: [beginner, intermediate, advanced]
+                weekly_hours:
+                  type: integer
+                deadline:
+                  type: string
+                  format: date
+      responses:
+        '201':
+          description: Goal created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Goal'
+
+  /goals/{goal_id}:
+    get:
+      tags: [Goals]
+      summary: Get a specific goal
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: goal_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Goal details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Goal'
+        '404':
+          description: Goal not found
+
+  /planner/generate:
+    post:
+      tags: [Planner]
+      summary: Generate learning plan for a goal
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [goal_id]
+              properties:
+                goal_id:
+                  type: integer
+                force_regenerate:
+                  type: boolean
+                  default: false
+      responses:
+        '200':
+          description: Plan generated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  goal_id:
+                    type: integer
+                  total_weeks:
+                    type: integer
+                  total_hours:
+                    type: integer
+                  modules:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Module'
+
+  /planner/{goal_id}:
+    get:
+      tags: [Planner]
+      summary: Get plan for a goal
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: goal_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Plan details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  goal_id:
+                    type: integer
+                  goal:
+                    $ref: '#/components/schemas/Goal'
+                  modules:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Module'
+
+  /resources/{resource_id}/summarize:
+    post:
+      tags: [Resources]
+      summary: Generate AI summary for a resource
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: resource_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Summary generated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  summary:
+                    type: object
+
+  /quizzes/{module_id}/generate:
+    post:
+      tags: [Quizzes]
+      summary: Generate quiz for a module
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: module_id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: num_questions
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        '200':
+          description: Quiz generated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quiz'
+
+  /quizzes/{quiz_id}/attempt:
+    post:
+      tags: [Quizzes]
+      summary: Submit quiz attempt
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: quiz_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [quiz_id, answers, time_spent_seconds]
+              properties:
+                quiz_id:
+                  type: integer
+                answers:
+                  type: object
+                  additionalProperties:
+                    type: string
+                time_spent_seconds:
+                  type: integer
+      responses:
+        '200':
+          description: Attempt submitted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  score:
+                    type: number
+                  passed:
+                    type: boolean
+                  results:
+                    type: object
+
+  /progress:
+    post:
+      tags: [Progress]
+      summary: Update lesson progress
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [lesson_id, status, percent_complete, minutes_spent]
+              properties:
+                lesson_id:
+                  type: integer
+                status:
+                  type: string
+                  enum: [not_started, in_progress, completed]
+                percent_complete:
+                  type: number
+                  minimum: 0
+                  maximum: 1
+                minutes_spent:
+                  type: integer
+      responses:
+        '200':
+          description: Progress updated
+          content:
+            application/json:
+              schema:
+                type: object
+
+  /srs/due:
+    get:
+      tags: [SRS]
+      summary: Get flashcards due for review
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: List of due flashcards
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+
+  /srs/review:
+    post:
+      tags: [SRS]
+      summary: Record flashcard review
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [flashcard_id, grade]
+              properties:
+                flashcard_id:
+                  type: integer
+                grade:
+                  type: integer
+                  minimum: 0
+                  maximum: 5
+                review_time_seconds:
+                  type: integer
+      responses:
+        '200':
+          description: Review recorded
+          content:
+            application/json:
+              schema:
+                type: object
+
+  /mcp/youtube/search:
+    post:
+      tags: [MCP]
+      summary: Search YouTube videos
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: query
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: max_results
+          in: query
+          schema:
+            type: integer
+            default: 10
+        - name: language
+          in: query
+          schema:
+            type: string
+            default: es
+      responses:
+        '200':
+          description: Search results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  query:
+                    type: string
+                  count:
+                    type: integer
+                  results:
+                    type: array
+                    items:
+                      type: object
+
+  /mcp/youtube/captions:
+    post:
+      tags: [MCP]
+      summary: Get YouTube video captions
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: video_id
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: language
+          in: query
+          schema:
+            type: string
+            default: es
+      responses:
+        '200':
+          description: Captions retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  video_id:
+                    type: string
+                  text:
+                    type: string
+                  segments:
+                    type: array
+                    items:
+                      type: object
+        '404':
+          description: Captions not available
+
